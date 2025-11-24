@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inverse Sine Breath</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --bg-light: #1a1a2e;
+            --primary: #00d2ff;
+            --secondary: #3a7bd5;
+            --text: #e0e0e0;
+            --panel: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-image: radial-gradient(circle at center, var(--bg-light) 0%, var(--bg-dark) 100%);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* --- VISUALIZER --- */
+        .vis-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5; /* Above graph */
+            margin-bottom: 20px;
+            transition: transform 0.5s ease;
+        }
+
+        .circle-track {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+
+        .circle-core {
+            width: 100px; /* Base size */
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), var(--primary));
+            box-shadow: 0 0 40px var(--secondary), inset 0 0 20px #fff;
+            position: relative;
+            z-index: 2;
+        }
+
+        .circle-glow {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--primary);
+            opacity: 0.3;
+            filter: blur(20px);
+            z-index: 1;
+        }
+
+        .status-label {
+            position: absolute;
+            z-index: 10;
+            font-size: 2rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            font-weight: 200;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        /* --- GRAPH --- */
+        .graph-wrapper {
+            position: absolute;
+            bottom: 120px;
+            width: 100%;
+            height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+        
+        .graph-wrapper.active {
+            opacity: 1;
+        }
+
+        canvas {
+            width: 90%;
+            max-width: 600px;
+            height: 100%;
+        }
+
+        /* --- CONTROLS --- */
+        .controls {
+            background: var(--panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 90%;
+            max-width: 400px;
+            transition: opacity 0.5s, transform 0.5s;
+            z-index: 20;
+            position: absolute;
+        }
+
+        .controls.hidden {
+            opacity: 0;
+            transform: translateY(20px) scale(0.95);
+            pointer-events: none;
+            visibility: hidden; 
+            transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
+        }
+
+        .controls h2 {
+            text-align: center;
+            font-weight: 200;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .input-wrap {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.75rem;
+            color: #888;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        input[type="number"] {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #444;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+        
+        input[type="number"]:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            width: 100%;
+        }
+
+        button:hover {
+            filter: brightness(1.2);
+            transform: translateY(-2px);
+        }
+
+        .mode-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 20px;
+        }
+        
+        .mode-btn span {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            font-weight: 400;
+        }
+
+        .mode-btn:hover {
+            border-color: var(--primary);
+            background: rgba(0, 210, 255, 0.1);
+        }
+
+        .secondary-btn {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #aaa;
+            padding: 10px;
+        }
+
+        .secondary-btn:hover {
+            border-color: white;
+            color: white;
+        }
+
+        /* --- ACTIVE SESSION CONTROLS --- */
+        .session-controls {
+            position: fixed;
+            bottom: 30px;
+            width: 90%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 30;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+
+        .session-controls.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .slider-container {
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none; 
+            width: 100%; 
+            background: transparent; 
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            margin-top: -6px; 
+            box-shadow: 0 0 10px var(--primary);
+        }
+        
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+        }
+
+        #stop-btn {
+            background: rgba(255, 100, 100, 0.2);
+            border: 1px solid rgba(255, 100, 100, 0.5);
+            color: white;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="vis-container" id="visualizer">
+        <div class="circle-track"></div>
+        <div class="circle-glow" id="glow"></div>
+        <div class="circle-core" id="core"></div>
+        <div class="status-label" id="status">READY</div>
+    </div>
+
+    <div class="graph-wrapper" id="graph-container">
+        <canvas id="waveCanvas"></canvas>
+    </div>
+
+    <!-- MODE SELECTION SCREEN -->
+    <div class="controls" id="mode-select">
+        <h2>Select Mode</h2>
+        <div class="subtitle">Choose your breathing rhythm</div>
+        
+        <button class="mode-btn" id="btn-coherence">
+            Coherence
+            <span>5.5s In • 5.5s Out</span>
+        </button>
+        
+        <button class="mode-btn" id="btn-para">
+            Parasympathetic
+            <span>3.7s In • 7.3s Out</span>
+        </button>
+        
+        <button class="mode-btn" id="btn-custom-mode">
+            Custom
+            <span>Set your own intervals</span>
+        </button>
+    </div>
+
+    <!-- CUSTOM SETTINGS SCREEN (Initially Hidden) -->
+    <div class="controls hidden" id="custom-settings">
+        <h2>Custom Rhythm</h2>
+        <div class="row">
+            <div class="input-wrap">
+                <label>Inhale (s)</label>
+                <input type="number" id="t-in" value="4.0000" step="0.1">
+            </div>
+            <div class="input-wrap">
+                <label>Hold In (s)</label>
+                <input type="number" id="t-hold-in" value="2.0000" step="0.1">
+            </div>
+        </div>
+        <div class="row">
+            <div class="input-wrap">
+                <label>Exhale (s)</label>
+                <input type="number" id="t-out" value="4.0000" step="0.1">
+            </div>
+            <div class="input-wrap">
+                <label>Hold Out (s)</label>
+                <input type="number" id="t-hold-out" value="0.0000" step="0.1">
+            </div>
+        </div>
+        <div class="row">
+            <button class="secondary-btn" id="back-btn">Back</button>
+            <button id="start-custom-btn">Begin</button>
+        </div>
+    </div>
+
+    <!-- ACTIVE SESSION CONTROLS (Initially Hidden) -->
+    <div class="session-controls" id="session-ui">
+        <div class="slider-container">
+            <div class="slider-header">
+                <span>Curve Intensity</span>
+                <span id="sharpness-val">3.0</span>
+            </div>
+            <input type="range" id="sharpness-slider" min="1" max="6" step="0.1" value="3.0">
+        </div>
+        <button id="stop-btn">Stop Session</button>
+    </div>
+
+    <script>
+        /* =========================================
+           STATE & CONFIG
+           ========================================= */
+        let shapeExponent = 3.0; // Default curve intensity
+
+        /* =========================================
+           AUDIO ENGINE 
+           ========================================= */
+        const AudioSys = {
+            ctx: null,
+            noiseNode: null,
+            filterNode: null,
+            gainNode: null,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                const bufferSize = this.ctx.sampleRate * 2; 
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                
+                let lastOut = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    lastOut = (lastOut + (0.02 * white)) / 1.02;
+                    data[i] = lastOut * 3.5; 
+                }
+
+                this.noiseNode = this.ctx.createBufferSource();
+                this.noiseNode.buffer = buffer;
+                this.noiseNode.loop = true;
+
+                this.filterNode = this.ctx.createBiquadFilter();
+                this.filterNode.type = 'lowpass';
+                this.filterNode.frequency.value = 100; 
+
+                this.gainNode = this.ctx.createGain();
+                this.gainNode.gain.value = 0;
+
+                this.noiseNode.connect(this.filterNode);
+                this.filterNode.connect(this.gainNode);
+                this.gainNode.connect(this.ctx.destination);
+
+                this.noiseNode.start();
+            },
+
+            update(breathVal) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const timeConstant = 0.05;
+                const volume = 0.05 + (breathVal * 0.5); 
+                this.gainNode.gain.setTargetAtTime(volume, now, timeConstant);
+                const freq = 100 + (breathVal * 700);
+                this.filterNode.frequency.setTargetAtTime(freq, now, timeConstant);
+            },
+
+            stop() {
+                if(this.gainNode && this.ctx) {
+                    this.gainNode.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
+                    setTimeout(() => {
+                        if(this.noiseNode) {
+                            this.noiseNode.stop();
+                            this.noiseNode.disconnect();
+                            this.noiseNode = null;
+                        }
+                    }, 300);
+                }
+            }
+        };
+
+        /* =========================================
+           GRAPH MATH ENGINE
+           ========================================= */
+        
+        // 1. Base Smoothing
+        const easeSine = (x) => 0.5 - 0.5 * Math.cos(Math.PI * x);
+
+        // 2. INHALE SHAPER (The Inverse / Bulge Up)
+        // Causes the value to rise quickly and stay high (Convex)
+        const reshapeRise = (val) => {
+            return 1 - Math.pow(1 - val, shapeExponent);
+        };
+
+        // 3. EXHALE SHAPER (The Cave In)
+        // Causes the value to drop quickly and stay low (Concave)
+        // Note: Input 'val' here represents the 'remaining breath' (1 to 0)
+        const reshapeFall = (val) => {
+            return Math.pow(val, shapeExponent);
+        };
+
+        const WaveGraph = {
+            canvas: document.getElementById('waveCanvas'),
+            ctx: null,
+            width: 0,
+            height: 0,
+            padding: 20,
+            pathPoints: [],
+
+            init() {
+                this.ctx = this.canvas.getContext('2d');
+                window.addEventListener('resize', () => this.resize());
+                this.resize();
+            },
+
+            resize() {
+                this.width = this.canvas.offsetWidth;
+                this.height = this.canvas.offsetHeight;
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+                if(isRunning && timings.inhale) {
+                    this.calculatePath();
+                    this.draw(0);
+                }
+            },
+
+            calculatePath() {
+                this.pathPoints = [];
+                const totalTime = timings.inhale + timings.holdIn + timings.exhale + timings.holdOut;
+                const steps = this.width; 
+
+                for (let x = 0; x <= steps; x++) {
+                    const tNorm = x / steps; 
+                    const tReal = tNorm * totalTime; 
+
+                    let yVal = 0; 
+
+                    if (tReal < timings.inhale) {
+                        // INHALE: Rise Fast (Inverse Power)
+                        const p = tReal / timings.inhale;
+                        yVal = reshapeRise(easeSine(p));
+
+                    } else if (tReal < (timings.inhale + timings.holdIn)) {
+                        // HOLD IN
+                        yVal = 1.0; 
+
+                    } else if (tReal < (timings.inhale + timings.holdIn + timings.exhale)) {
+                        // EXHALE: Drop Fast (Power)
+                        const p = (tReal - (timings.inhale + timings.holdIn)) / timings.exhale;
+                        // 1.0 - easeSine(p) gives us a value dropping from 1 to 0
+                        const fallingVal = 1.0 - easeSine(p);
+                        yVal = reshapeFall(fallingVal);
+
+                    } else {
+                        // HOLD OUT
+                        yVal = 0.0; 
+                    }
+
+                    this.pathPoints.push({
+                        x: x,
+                        y: this.height - this.padding - (yVal * (this.height - (this.padding * 2)))
+                    });
+                }
+            },
+
+            draw(cycleProgress) {
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                if(this.pathPoints.length === 0) return;
+
+                // Line
+                this.ctx.beginPath();
+                this.ctx.strokeStyle = 'rgba(0, 210, 255, 0.3)';
+                this.ctx.lineWidth = 3;
+                this.ctx.lineCap = 'round';
+                this.ctx.lineJoin = 'round';
+
+                this.ctx.moveTo(this.pathPoints[0].x, this.pathPoints[0].y);
+                for(let i = 1; i < this.pathPoints.length; i++) {
+                    this.ctx.lineTo(this.pathPoints[i].x, this.pathPoints[i].y);
+                }
+                this.ctx.stroke();
+
+                // Cursor
+                const cursorIndex = Math.min(Math.floor(cycleProgress * (this.pathPoints.length - 1)), this.pathPoints.length - 1);
+                const pt = this.pathPoints[cursorIndex];
+
+                if (pt) {
+                    this.ctx.beginPath();
+                    this.ctx.fillStyle = "rgba(0, 210, 255, 0.2)";
+                    this.ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+                    this.ctx.fill();
+
+                    this.ctx.beginPath();
+                    this.ctx.fillStyle = "#fff";
+                    this.ctx.shadowBlur = 10;
+                    this.ctx.shadowColor = "#00d2ff";
+                    this.ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.shadowBlur = 0;
+                }
+            }
+        };
+
+        /* =========================================
+           APP LOGIC
+           ========================================= */
+        
+        const core = document.getElementById('core');
+        const glow = document.getElementById('glow');
+        const statusLbl = document.getElementById('status');
+        const graphContainer = document.getElementById('graph-container');
+        const stopBtn = document.getElementById('stop-btn');
+        const sessionUI = document.getElementById('session-ui');
+
+        const sharpSlider = document.getElementById('sharpness-slider');
+        const sharpValDisplay = document.getElementById('sharpness-val');
+
+        const modePanel = document.getElementById('mode-select');
+        const customPanel = document.getElementById('custom-settings');
+
+        let animationId;
+        let isRunning = false;
+        let state = 'IDLE'; 
+        let phaseStartTime = 0;
+        let timings = {};
+
+        const MIN_SCALE = 1;
+        const MAX_SCALE = 3.2;
+
+        // --- SLIDER LOGIC ---
+        sharpSlider.addEventListener('input', (e) => {
+            shapeExponent = parseFloat(e.target.value);
+            sharpValDisplay.innerText = shapeExponent.toFixed(1);
+            if(isRunning) {
+                WaveGraph.calculatePath(); // Redraw graph shape immediately
+            }
+        });
+
+        // --- MODE SELECTION ---
+        
+        document.getElementById('btn-coherence').addEventListener('click', () => {
+            launchSession({ inhale: 5.5, holdIn: 0, exhale: 5.5, holdOut: 0 });
+        });
+
+        document.getElementById('btn-para').addEventListener('click', () => {
+            launchSession({ inhale: 3.6666, holdIn: 0, exhale: 7.3333, holdOut: 0 });
+        });
+
+        document.getElementById('btn-custom-mode').addEventListener('click', () => {
+            modePanel.classList.add('hidden');
+            customPanel.classList.remove('hidden');
+        });
+
+        document.getElementById('back-btn').addEventListener('click', () => {
+            customPanel.classList.add('hidden');
+            modePanel.classList.remove('hidden');
+        });
+
+        document.getElementById('start-custom-btn').addEventListener('click', () => {
+            const tIn = parseFloat(document.getElementById('t-in').value) || 4;
+            const tHin = parseFloat(document.getElementById('t-hold-in').value) || 0;
+            const tOut = parseFloat(document.getElementById('t-out').value) || 4;
+            const tHout = parseFloat(document.getElementById('t-hold-out').value) || 0;
+            launchSession({ inhale: tIn, holdIn: tHin, exhale: tOut, holdOut: tHout });
+        });
+
+        // --- SESSION LOGIC ---
+
+        function launchSession(selectedTimings) {
+            timings = selectedTimings;
+
+            // Hide UI
+            modePanel.classList.add('hidden');
+            customPanel.classList.add('hidden');
+            
+            // Show Session UI
+            sessionUI.classList.add('visible');
+            graphContainer.classList.add('active');
+            
+            isRunning = true;
+            AudioSys.init();
+            WaveGraph.init();
+            WaveGraph.calculatePath();
+
+            state = 'INHALE';
+            phaseStartTime = performance.now();
+            loop();
+        }
+
+        function stopSession() {
+            isRunning = false;
+            cancelAnimationFrame(animationId);
+            AudioSys.stop();
+
+            // Reset visualizer
+            sessionUI.classList.remove('visible');
+            graphContainer.classList.remove('active');
+            statusLbl.innerText = "READY";
+            core.style.transform = `scale(1)`;
+            glow.style.transform = `scale(1)`;
+
+            // Return to Mode Select Screen
+            customPanel.classList.add('hidden');
+            modePanel.classList.remove('hidden');
+        }
+
+        stopBtn.addEventListener('click', stopSession);
+
+        function loop(timestamp) {
+            if (!isRunning) return;
+            if (!timestamp) timestamp = performance.now();
+            
+            const elapsed = (timestamp - phaseStartTime) / 1000; 
+            let linearProgress = 0; 
+            let breathValue = 0;    
+
+            // Global cycle progress calculation for graph
+            const totalCycleTime = timings.inhale + timings.holdIn + timings.exhale + timings.holdOut;
+            let timeInCycle = 0;
+            if (state === 'INHALE') timeInCycle = elapsed;
+            else if (state === 'HOLD_IN') timeInCycle = timings.inhale + elapsed;
+            else if (state === 'EXHALE') timeInCycle = timings.inhale + timings.holdIn + elapsed;
+            else if (state === 'HOLD_OUT') timeInCycle = timings.inhale + timings.holdIn + timings.exhale + elapsed;
+
+            let globalProgress = timeInCycle / totalCycleTime;
+            if(globalProgress > 1) globalProgress = 1;
+
+            switch (state) {
+                case 'INHALE':
+                    statusLbl.innerText = "INHALE";
+                    linearProgress = Math.min(elapsed / timings.inhale, 1);
+                    // Inhale: Rise Fast
+                    breathValue = reshapeRise(easeSine(linearProgress));
+                    if (linearProgress >= 1) changeState(timings.holdIn > 0 ? 'HOLD_IN' : 'EXHALE');
+                    break;
+
+                case 'HOLD_IN':
+                    statusLbl.innerText = "HOLD";
+                    linearProgress = Math.min(elapsed / timings.holdIn, 1);
+                    breathValue = 1.0;
+                    if (linearProgress >= 1) changeState('EXHALE');
+                    break;
+
+                case 'EXHALE':
+                    statusLbl.innerText = "EXHALE";
+                    linearProgress = Math.min(elapsed / timings.exhale, 1);
+                    // Exhale: Drop Fast
+                    // We calculate the linear falling value first (1 to 0), then shape it
+                    breathValue = reshapeFall(1.0 - easeSine(linearProgress));
+                    if (linearProgress >= 1) changeState(timings.holdOut > 0 ? 'HOLD_OUT' : 'INHALE');
+                    break;
+
+                case 'HOLD_OUT':
+                    statusLbl.innerText = "HOLD";
+                    linearProgress = Math.min(elapsed / timings.holdOut, 1);
+                    breathValue = 0.0;
+                    if (linearProgress >= 1) changeState('INHALE');
+                    break;
+            }
+
+            // Update Visuals
+            const currentScale = MIN_SCALE + (breathValue * (MAX_SCALE - MIN_SCALE));
+            core.style.transform = `scale(${currentScale})`;
+            glow.style.transform = `scale(${currentScale * 1.1})`;
+
+            // Update Graph
+            WaveGraph.draw(globalProgress);
+
+            // Update Audio
+            AudioSys.update(breathValue);
+
+            animationId = requestAnimationFrame(loop);
+        }
+
+        function changeState(newState) {
+            state = newState;
+            phaseStartTime = performance.now();
+        }
+
+    </script>
+</body>
+</html>
